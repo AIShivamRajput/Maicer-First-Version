@@ -4,7 +4,12 @@ if ([string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
     throw "USERPROFILE is not set; cannot determine the installation directory."
 }
 
-$installDirectory = Join-Path $env:USERPROFILE "VoxCode"
+$installDirectory = Join-Path $env:USERPROFILE "Maicer"
+$legacyInstallDirectory = Join-Path $env:USERPROFILE "VoxCode"
+if (-not (Test-Path -LiteralPath $installDirectory) -and
+    (Test-Path -LiteralPath $legacyInstallDirectory -PathType Container)) {
+    Write-Host "Found the previous VoxCode installation at $legacyInstallDirectory."
+}
 $scriptDirectory = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd("\")
 $installPath = [System.IO.Path]::GetFullPath($installDirectory).TrimEnd("\")
 if ($scriptDirectory.Equals($installPath, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -53,7 +58,7 @@ if (Test-Path -LiteralPath $gitConfigPath) {
 
 $githubBaseUrl = "https://github.com"
 $archiveUrl = "$githubBaseUrl/$repositorySlug/archive/refs/heads/main.zip"
-$stagingDirectory = Join-Path $env:TEMP ("VoxCode-install-" + [guid]::NewGuid().ToString("N"))
+$stagingDirectory = Join-Path $env:TEMP ("Maicer-install-" + [guid]::NewGuid().ToString("N"))
 $archivePath = Join-Path $stagingDirectory "main.zip"
 $extractDirectory = Join-Path $stagingDirectory "extracted"
 
@@ -69,7 +74,7 @@ try {
     }
 
     $repositoryDirectory = $archiveRoots[0].FullName
-    foreach ($requiredFile in @("pyproject.toml", "main.py", "Start_VoxCode.bat")) {
+    foreach ($requiredFile in @("pyproject.toml", "main.py", "Start_Maicer.bat")) {
         if (-not (Test-Path -LiteralPath (Join-Path $repositoryDirectory $requiredFile))) {
             throw "The downloaded archive is missing $requiredFile."
         }
@@ -132,16 +137,25 @@ finally {
     Pop-Location
 }
 
-$batchPath = Join-Path $installDirectory "Start_VoxCode.bat"
+$batchPath = Join-Path $installDirectory "Start_Maicer.bat"
 $desktopDirectory = [System.Environment]::GetFolderPath(
     [System.Environment+SpecialFolder]::DesktopDirectory
 )
-$shortcutPath = Join-Path $desktopDirectory "VoxCode.lnk"
+$shortcutPath = Join-Path $desktopDirectory "Maicer.lnk"
+$startMenuDirectory = Join-Path ([System.Environment]::GetFolderPath(
+    [System.Environment+SpecialFolder]::Programs
+)) "Maicer"
+New-Item -ItemType Directory -Path $startMenuDirectory -Force | Out-Null
+$startMenuShortcutPath = Join-Path $startMenuDirectory "Maicer.lnk"
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $batchPath
 $shortcut.WorkingDirectory = $installDirectory
 $shortcut.Save()
+$startMenuShortcut = $shell.CreateShortcut($startMenuShortcutPath)
+$startMenuShortcut.TargetPath = $batchPath
+$startMenuShortcut.WorkingDirectory = $installDirectory
+$startMenuShortcut.Save()
 
 Write-Host "Launching Maicer..."
 Start-Process -FilePath $batchPath -WorkingDirectory $installDirectory
