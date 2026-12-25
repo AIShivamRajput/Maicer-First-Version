@@ -1,6 +1,6 @@
 Maicer
 
-Speak in plain english. Get the full code. 
+Code At The Speed Of Thought. 
 Fastest way to turn code logic into complete code in your favourite apps.
 
 Maicer is a local-first Windows voice-to-code assistant that turns your speech into code, terminal commands, and clean text.
